@@ -1294,6 +1294,23 @@ function generatePDF() {
 
 function doSend() {
   if (window._scBlocked) { alert("This agreement link has been updated. Please contact Olcorp at consulting@olcorp.ca and we'll send you a new link."); return; }
+  // Safeguard: the drawn signature must really have ink before we send. A
+  // contract was once sent whose PDF showed an empty signature box, so check
+  // the canvas itself and keep a snapshot to use in the PDF capture below.
+  var _sigSnapshot = null;
+  try {
+    var _sc = document.getElementById('sigCanvas');
+    if (_sc) {
+      var _px = _sc.getContext('2d').getImageData(0, 0, _sc.width, _sc.height).data, _ink = false;
+      for (var _i = 3; _i < _px.length; _i += 4) { if (_px[_i] > 0) { _ink = true; break; } }
+      if (!_ink) {
+        _sigDrawn = false; _updateSign();
+        alert('Your signature did not register. Please draw your signature in the box again, then send.');
+        return;
+      }
+      _sigSnapshot = _sc.toDataURL('image/png');
+    }
+  } catch (sigErr) { console.warn('Signature check skipped:', sigErr); }
   var instArr = [];
   if (typeof installMilestones !== 'undefined' && installMilestones && installMilestones.length > 1) {
     var iAmt = typeof installAmt !== 'undefined' ? installAmt : 0;
@@ -1419,6 +1436,21 @@ function doSend() {
       scrollX: 0, scrollY: -window.scrollY,
       windowWidth: document.documentElement.scrollWidth,
       windowHeight: document.documentElement.scrollHeight,
+      // Swap the live signature canvas for a fixed image of it in the capture
+      // copy, so the signature always appears in the PDF.
+      onclone: function(clonedDoc) {
+        try {
+          var cc = clonedDoc.getElementById('sigCanvas');
+          if (cc && _sigSnapshot) {
+            var im = clonedDoc.createElement('img');
+            im.src = _sigSnapshot;
+            im.style.cssText = 'display:block;width:100%;max-width:700px;height:auto;';
+            cc.parentNode.replaceChild(im, cc);
+          }
+          var sw = clonedDoc.querySelector('.sig-canvas-wrap');
+          if (sw) sw.classList.add('signed');
+        } catch (cloneErr) {}
+      },
     }).then(function(canvas) {
       _restoreCaptureChrome();
       try {
