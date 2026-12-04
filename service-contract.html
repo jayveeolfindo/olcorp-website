@@ -1431,6 +1431,16 @@ function doSend() {
   try {
     _captureHideEls.forEach(function(el) { el.style.display = 'none'; });
     var pageEl = document.querySelector('.page') || document.body;
+      // Measure where the signature box sits so the signature can be drawn straight
+      // onto the captured page image (some phones drop the in-page canvas from the capture).
+      var _sigBox = null;
+      try {
+        var _scEl = document.getElementById('sigCanvas');
+        if (_scEl && _sigSnapshot) {
+          var _pr = pageEl.getBoundingClientRect(), _sr = _scEl.getBoundingClientRect();
+          _sigBox = { x: _sr.left - _pr.left, y: _sr.top - _pr.top, w: _sr.width, h: _sr.height, pw: _pr.width };
+        }
+      } catch (boxErr) {}
     window.html2canvas(pageEl, {
       scale: 1.5, useCORS: true, allowTaint: false,
       scrollX: 0, scrollY: -window.scrollY,
@@ -1451,6 +1461,20 @@ function doSend() {
           if (sw) sw.classList.add('signed');
         } catch (cloneErr) {}
       },
+    }).then(function(canvas) {
+      // Draw the signature straight onto the captured page so it always appears in the PDF.
+      return new Promise(function(resolve) {
+        try {
+          if (!_sigBox || !_sigSnapshot || !_sigBox.pw) { resolve(canvas); return; }
+          var _k = canvas.width / _sigBox.pw, _simg = new Image();
+          _simg.onload = function() {
+            try { canvas.getContext('2d').drawImage(_simg, _sigBox.x * _k, _sigBox.y * _k, _sigBox.w * _k, _sigBox.h * _k); } catch (drawErr) {}
+            resolve(canvas);
+          };
+          _simg.onerror = function() { resolve(canvas); };
+          _simg.src = _sigSnapshot;
+        } catch (sigErr) { resolve(canvas); }
+      });
     }).then(function(canvas) {
       _restoreCaptureChrome();
       try {
