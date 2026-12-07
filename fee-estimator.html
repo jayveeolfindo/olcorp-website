@@ -1754,7 +1754,7 @@ function updateURL() {
   if (!btn) {
     btn = document.createElement('button');
     btn.id = 'est-share-btn';
-    btn.style.cssText = 'position:fixed;bottom:24px;right:24px;z-index:999;background:#1d1d1f;color:#fff;border:none;border-radius:980px;padding:10px 20px;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.2);';
+    btn.style.cssText = 'position:fixed;top:70px;right:24px;z-index:999;background:#1d1d1f;color:#fff;border:none;border-radius:980px;padding:10px 20px;font-size:13px;font-weight:600;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.2);';
     btn.textContent = 'Share this Estimate';
     btn.onclick = () => {
       navigator.clipboard.writeText(location.href);
