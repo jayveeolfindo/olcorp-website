@@ -1455,7 +1455,7 @@ function doSend() {
           if (cc && _sigSnapshot) {
             var im = clonedDoc.createElement('img');
             im.src = _sigSnapshot;
-            im.style.cssText = 'display:block;width:100%;max-width:700px;height:auto;';
+            if (_sigBox && _sigBox.w > 0 && _sigBox.h > 0) { im.width = Math.round(_sigBox.w); im.height = Math.round(_sigBox.h); im.style.cssText = 'display:block;width:' + _sigBox.w + 'px;height:' + _sigBox.h + 'px;'; } else { im.style.cssText = 'display:block;width:100%;max-width:700px;height:auto;'; }
             cc.parentNode.replaceChild(im, cc);
           }
           var sw = clonedDoc.querySelector('.sig-canvas-wrap');
