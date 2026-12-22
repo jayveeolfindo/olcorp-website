@@ -260,15 +260,15 @@ const data = {
   },
   entry:{originalDate:'',originalPort:'',latestDate:'',latestPort:'',notYetTravelled:false,sameAsOriginal:false},
   marital:{status:'',marriageDate:'',marriagePlace:'',prevMarriages:''},
-  spouse:{lastName:'',givenNames:'',dob:'',pobCity:'',pobCountry:''},
+  spouse:{lastName:'',givenNames:'',dob:'',pobCity:'',pobCountry:'',hasNationalId:'',natIdNumber:'',natIdCountry:'',natIdIssue:'',natIdExpiry:'',education:'',eduYears:'',currentOccupation:'',intendedOccupation:'',nativeLanguage:'',communicateIn:'',easeLanguage:'',langTest:'',langTestDetails:''},
   children:[],
   childrenNone:false,
   parents:{motherName:'',motherMaidenName:'',motherDob:'',motherPobCity:'',motherPobCountry:'',
            motherAddress:{poBox:'',aptUnit:'',streetNo:'',streetName:'',city:'',country:'Canada',province:'',postalCode:''},
-           motherOccupation:'',motherDeceased:false,motherDeceasedDate:'',
+           motherOccupation:'',motherCivilStatus:'',motherDeceased:false,motherDeceasedDate:'',
            fatherName:'',fatherDob:'',fatherPobCity:'',fatherPobCountry:'',
            fatherAddress:{poBox:'',aptUnit:'',streetNo:'',streetName:'',city:'',country:'Canada',province:'',postalCode:''},
-           fatherSameAddrAsMother:false,fatherOccupation:'',fatherDeceased:false,fatherDeceasedDate:''},
+           fatherSameAddrAsMother:false,fatherOccupation:'',fatherCivilStatus:'',fatherDeceased:false,fatherDeceasedDate:''},
   siblings:[],
   siblingsNone:false,
   addressHistory:[],
@@ -924,6 +924,65 @@ function renderMarital(card){
         ${fieldText("Spouse's Place of Birth — City", data.spouse, 'pobCity', {id:'s_pobCity'})}
         ${fieldText("Spouse's Place of Birth — Country", data.spouse, 'pobCountry', {id:'s_pobCountry'})}
       </div>`;
+    // Spouse details block (identity document, education, occupation, language)
+    data.spouse = Object.assign({hasNationalId:'',natIdNumber:'',natIdCountry:'',natIdIssue:'',natIdExpiry:'',education:'',eduYears:'',currentOccupation:'',intendedOccupation:'',nativeLanguage:'',communicateIn:'',easeLanguage:'',langTest:'',langTestDetails:''}, data.spouse);
+    const eduOpts = ['None','Secondary school or less','Trade or apprenticeship certificate','Diploma or certificate (less than 1 year)','Diploma or certificate (1 year)','Diploma or certificate (2 years)',"Bachelor's degree",'Two or more degrees (one at least 3 years)',"Master's degree",'Doctorate (PhD)'];
+    const commOpts = ['English','French','Both','Neither'];
+    const optHtml = (arr,cur)=>'<option value="">Select</option>'+arr.map(o=>`<option value="${o}"${cur===o?' selected':''}>${o}</option>`).join('');
+    const extra = document.createElement('div');
+    extra.innerHTML = `
+      <div class="step-sub" style="margin:18px 0 8px;font-weight:600;">Spouse / Partner: Identity, Education, Occupation and Language</div>
+      <div style="margin-bottom:6px;font-size:14px;">Does your spouse or partner have a national identity document?</div>
+      <div id="sp_natIdChoice" style="margin-bottom:12px;"></div>
+      <div id="sp_natIdFields"></div>
+      <div class="grid2">
+        <label class="field"><span>Spouse's Highest Level of Education</span><select id="sp_edu">${optHtml(eduOpts,data.spouse.education)}</select></label>
+        ${fieldText("Spouse's Total Years of Education", data.spouse, 'eduYears', {id:'sp_eduYears', hint:'number of years'})}
+        ${fieldText("Spouse's Current Occupation", data.spouse, 'currentOccupation', {id:'sp_curOcc'})}
+        ${fieldText("Spouse's Intended Occupation in Canada", data.spouse, 'intendedOccupation', {id:'sp_intOcc'})}
+        ${fieldText("Spouse's Native Language / Mother Tongue", data.spouse, 'nativeLanguage', {id:'sp_native'})}
+        <label class="field"><span>Can your spouse communicate in English and/or French?</span><select id="sp_comm">${optHtml(commOpts,data.spouse.communicateIn)}</select></label>
+        ${fieldText("Language your spouse is most at ease in", data.spouse, 'easeLanguage', {id:'sp_ease', hint:'optional'})}
+      </div>
+      <div style="margin:6px 0;font-size:14px;">Has your spouse or partner taken a test from a designated testing agency (such as IELTS or CELPIP) to assess their English or French?</div>
+      <div id="sp_testChoice" style="margin-bottom:12px;"></div>
+      <div id="sp_testFields"></div>`;
+    spouseWrap.appendChild(extra);
+    const yn = [{value:'no',label:'No'},{value:'yes',label:'Yes'}];
+    function drawNatId(){
+      const w = extra.querySelector('#sp_natIdChoice'); w.innerHTML='';
+      w.appendChild(choiceRow(yn, data.spouse.hasNationalId, v=>{ data.spouse.hasNationalId=v; drawNatId(); refreshSidebar(); }));
+      const f = extra.querySelector('#sp_natIdFields');
+      if(data.spouse.hasNationalId==='yes'){
+        f.innerHTML = `<div class="grid2">
+          ${fieldText('Document Number', data.spouse, 'natIdNumber', {id:'sp_nidNum'})}
+          ${fieldText('Country of Issue', data.spouse, 'natIdCountry', {id:'sp_nidCty'})}
+          ${fieldText('Issue Date', data.spouse, 'natIdIssue', {id:'sp_nidIss', type:'date'})}
+          ${fieldText('Expiry Date', data.spouse, 'natIdExpiry', {id:'sp_nidExp', type:'date'})}
+        </div>`;
+        bindText(f, data.spouse, 'natIdNumber', 'sp_nidNum');
+        bindText(f, data.spouse, 'natIdCountry', 'sp_nidCty');
+        bindDate(f.querySelector('#sp_nidIss'), data.spouse, 'natIdIssue', 'full');
+        bindDate(f.querySelector('#sp_nidExp'), data.spouse, 'natIdExpiry', 'full');
+      } else f.innerHTML='';
+    }
+    function drawTest(){
+      const w = extra.querySelector('#sp_testChoice'); w.innerHTML='';
+      w.appendChild(choiceRow(yn, data.spouse.langTest, v=>{ data.spouse.langTest=v; drawTest(); refreshSidebar(); }));
+      const f = extra.querySelector('#sp_testFields');
+      if(data.spouse.langTest==='yes'){
+        f.innerHTML = `<div class="grid2">${fieldText('Which test, and when was it taken?', data.spouse, 'langTestDetails', {id:'sp_testDet', hint:'for example IELTS General, March 2025'})}</div>`;
+        bindText(f, data.spouse, 'langTestDetails', 'sp_testDet');
+      } else f.innerHTML='';
+    }
+    drawNatId(); drawTest();
+    bindText(extra, data.spouse, 'eduYears', 'sp_eduYears');
+    bindText(extra, data.spouse, 'currentOccupation', 'sp_curOcc');
+    bindText(extra, data.spouse, 'intendedOccupation', 'sp_intOcc');
+    bindText(extra, data.spouse, 'nativeLanguage', 'sp_native');
+    bindText(extra, data.spouse, 'easeLanguage', 'sp_ease');
+    extra.querySelector('#sp_edu').addEventListener('change', e=>{ data.spouse.education=e.target.value; refreshSidebar(); });
+    extra.querySelector('#sp_comm').addEventListener('change', e=>{ data.spouse.communicateIn=e.target.value; refreshSidebar(); });
     const map = {m_place:['marital','marriagePlace'], s_ln:['spouse','lastName'], s_gn:['spouse','givenNames'], s_pobCity:['spouse','pobCity'], s_pobCountry:['spouse','pobCountry']};
     Object.keys(map).forEach(id=>{
       const [obj,key]=map[id];
@@ -1090,9 +1149,10 @@ function renderChildren(card){
         </label>
         <label class="field" style="grid-column:1/-1;"><span>Complete Address (up to the country)</span></label>
         <div style="grid-column:1/-1;" class="addr-block"></div>
-        ${['tourist-visa','work-permit','study-permit'].includes(data.applicationType) ? '' : `<label class="field" style="grid-column:1/-1;"><span>Eye Color</span><div class="eye-choice"></div></label>
+        ${['tourist-visa','work-permit','study-permit'].includes(data.applicationType) ? '' : `<label class="field" style="grid-column:1/-1;"><span>Does this child have a Canadian provincial ID? <small>e.g. a driver's licence or provincial photo ID card</small></span><div class="provid-choice"></div></label>
+        ${row.provId==='no' ? `<label class="field" style="grid-column:1/-1;"><span>Eye Color</span><div class="eye-choice"></div></label>
         <label class="field"><span>Height (cm)</span><input type="text" data-k="heightCm" data-idx="${idx}" value="${(row.heightCm||'').toString().replace(/"/g,'&quot;')}"></label>
-        <label class="field"><span>Height (ft &amp; in) <small>e.g. 5'7"</small></span><input type="text" data-k="heightFtIn" data-idx="${idx}" value="${(row.heightFtIn||'').replace(/"/g,'&quot;')}"></label>`}
+        <label class="field"><span>Height (ft &amp; in) <small>e.g. 5'7"</small></span><input type="text" data-k="heightFtIn" data-idx="${idx}" value="${(row.heightFtIn||'').replace(/"/g,'&quot;')}"></label>` : ''}`}
       </div>`;
       const relWrap = block.querySelector('.rel-choice');
       relWrap.appendChild(choiceRow(
@@ -1104,6 +1164,11 @@ function renderChildren(card){
         [{value:'single',label:'Single'},{value:'married',label:'Married'},{value:'common-law',label:'Common-Law'},
          {value:'divorced',label:'Divorced'},{value:'widowed',label:'Widowed'},{value:'separated',label:'Separated'}],
         row.civilStatus, v=>{ row.civilStatus=v; refreshSidebar(); }
+      ));
+      const provWrap = block.querySelector('.provid-choice');
+      provWrap?.appendChild(choiceRow(
+        [{value:'yes',label:'Yes'},{value:'no',label:'No'}],
+        row.provId, v=>{ row.provId=v; draw(); refreshSidebar(); }
       ));
       const eyeWrap = block.querySelector('.eye-choice');
       eyeWrap?.appendChild(choiceRow(
@@ -1148,7 +1213,7 @@ function renderChildren(card){
     });
   }
   card.querySelector('#addRow').addEventListener('click', ()=>{
-    data.children.push({name:'',dob:'',relationship:'',civilStatus:'',occupation:'',address:blankAddr(),sameAsMyAddress:false,eyeColor:'',heightCm:'',heightFtIn:''});
+    data.children.push({name:'',dob:'',relationship:'',civilStatus:'',occupation:'',address:blankAddr(),sameAsMyAddress:false,provId:'',eyeColor:'',heightCm:'',heightFtIn:''});
     draw(); refreshSidebar();
   });
   draw();
@@ -1188,6 +1253,7 @@ function renderParents(card){
       <span style="margin:0;">Deceased</span>
     </label>
     <div id="motherDeceasedWrap" style="max-width:260px;"></div>
+    <label class="field" id="motherCivilField"><span id="motherCivilLabel"></span><div id="motherCivilChoice"></div></label>
     <div class="grid2" id="motherOccGrid"></div>
     <label class="field"><span>Complete Address (up to the country)</span></label>
     <div id="motherAddrBlock"></div>
@@ -1202,6 +1268,7 @@ function renderParents(card){
       <span style="margin:0;">Deceased</span>
     </label>
     <div id="fatherDeceasedWrap" style="max-width:260px;"></div>
+    <label class="field" id="fatherCivilField"><span id="fatherCivilLabel"></span><div id="fatherCivilChoice"></div></label>
     <div class="grid2" id="fatherOccGrid"></div>
     <label class="field"><span>Complete Address (up to the country)</span></label>
     <div id="fatherAddrBlock"></div>
@@ -1257,6 +1324,19 @@ function renderParents(card){
     fatherAddrWrap.innerHTML = renderAddressBlock('p_fatherAddress', data.parents.fatherAddress, data.parents.fatherSameAddrAsMother);
     bindAddressBlock(card, 'p_fatherAddress', data.parents.fatherAddress, ()=> refreshSidebar());
   }
+  // Marital status for each parent is required. For a deceased parent we ask for the
+  // last marital status before they passed.
+  function drawParentCivil(who){
+    const key = who+'CivilStatus';
+    card.querySelector('#'+who+'CivilLabel').textContent = data.parents[who+'Deceased'] ? 'Last Marital Status (before passing)' : 'Marital Status';
+    const box = card.querySelector('#'+who+'CivilChoice');
+    box.innerHTML = '';
+    box.appendChild(choiceRow(
+        [{value:'single',label:'Single'},{value:'married',label:'Married'},{value:'common-law',label:'Common-Law'},
+         {value:'divorced',label:'Divorced'},{value:'widowed',label:'Widowed'},{value:'separated',label:'Separated'}],
+      data.parents[key], v=>{ data.parents[key]=v; drawParentCivil(who); refreshSidebar(); }
+    ));
+  }
   function drawDeceasedDate(who){
     const wrap = card.querySelector('#'+who+'DeceasedWrap');
     const key = who+'Deceased', dateKey = who+'DeceasedDate';
@@ -1273,15 +1353,16 @@ function renderParents(card){
   }
   drawMother(); drawFather();
   drawDeceasedDate('mother'); drawDeceasedDate('father');
+  drawParentCivil('mother'); drawParentCivil('father');
   card.querySelector('#p_motherDeceased').addEventListener('change', e=>{
     data.parents.motherDeceased = e.target.checked;
     if(e.target.checked) data.parents.motherOccupation = 'N/A';
-    drawMother(); drawDeceasedDate('mother'); refreshSidebar();
+    drawMother(); drawDeceasedDate('mother'); drawParentCivil('mother'); refreshSidebar();
   });
   card.querySelector('#p_fatherDeceased').addEventListener('change', e=>{
     data.parents.fatherDeceased = e.target.checked;
     if(e.target.checked) data.parents.fatherOccupation = 'N/A';
-    drawFather(); drawDeceasedDate('father'); refreshSidebar();
+    drawFather(); drawDeceasedDate('father'); drawParentCivil('father'); refreshSidebar();
   });
   card.querySelector('#p_fatherSameAddr').addEventListener('change', e=>{
     data.parents.fatherSameAddrAsMother = e.target.checked;
@@ -1307,7 +1388,7 @@ function renderParents(card){
         <label class="field"><span>Full Name</span><input type="text" data-k="name" data-idx="${idx}" value="${(row.name||'').replace(/"/g,'&quot;')}"></label>
         <label class="field"><span>Date of Birth</span><input type="text" inputmode="numeric" placeholder="yyyy-mm-dd" data-k="dob" data-type="date" data-idx="${idx}" value="${row.dob||''}"></label>
         <label class="field" style="grid-column:1/-1;"><span>Relationship</span><div class="rel-choice"></div></label>
-        <label class="field" style="grid-column:1/-1;"><span>Civil Status</span><div class="civil-choice"></div></label>
+        <label class="field" style="grid-column:1/-1;"><span>${row.deceased ? 'Last Marital Status (before passing)' : 'Marital Status'}</span><div class="civil-choice"></div></label>
         <label class="field" style="display:flex;align-items:center;gap:8px;">
           <input type="checkbox" data-k="deceased" data-idx="${idx}" style="width:20px;height:20px;flex-shrink:0;cursor:pointer;" ${row.deceased?'checked':''}>
           <span style="margin:0;">Deceased</span>
@@ -1863,6 +1944,15 @@ function renderReview(card){
       row('Spouse Name', `${data.spouse.givenNames||''} ${data.spouse.lastName||''}`.trim());
       row('Spouse Date of Birth', data.spouse.dob);
       row('Spouse Place of Birth', [data.spouse.pobCity, data.spouse.pobCountry].filter(Boolean).join(', '));
+      row('Spouse National Identity Document', data.spouse.hasNationalId==='yes' ? [data.spouse.natIdNumber, data.spouse.natIdCountry, data.spouse.natIdIssue?('issued '+data.spouse.natIdIssue):'', data.spouse.natIdExpiry?('expires '+data.spouse.natIdExpiry):''].filter(Boolean).join(', ') : (data.spouse.hasNationalId==='no' ? 'No' : ''));
+      row('Spouse Highest Education', data.spouse.education);
+      row('Spouse Years of Education', data.spouse.eduYears);
+      row('Spouse Current Occupation', data.spouse.currentOccupation);
+      row('Spouse Intended Occupation', data.spouse.intendedOccupation);
+      row('Spouse Native Language', data.spouse.nativeLanguage);
+      row('Spouse Communicates In', data.spouse.communicateIn);
+      row('Spouse Most At Ease In', data.spouse.easeLanguage);
+      row('Spouse Language Test Taken', data.spouse.langTest==='yes' ? ('Yes'+(data.spouse.langTestDetails?(': '+data.spouse.langTestDetails):'')) : (data.spouse.langTest==='no' ? 'No' : ''));
     }
     spacer();
 
@@ -1878,8 +1968,11 @@ function renderReview(card){
         row('Marital Status', ch.civilStatus);
         row('Occupation', ch.occupation);
         row('Current Address', formatAddress(ch.address));
-        row('Eye Color', ch.eyeColor);
-        row('Height', `${ch.heightCm||'—'} cm (${ch.heightFtIn||'—'})`);
+        if(ch.provId) row('Canadian Provincial ID', ch.provId==='yes' ? 'Yes' : 'No');
+        if(ch.provId!=='yes'){
+          row('Eye Color', ch.eyeColor);
+          row('Height', `${ch.heightCm||'—'} cm (${ch.heightFtIn||'—'})`);
+        }
       });
     }
     spacer();
@@ -1890,6 +1983,7 @@ function renderReview(card){
     row('Maiden Name', data.parents.motherMaidenName);
     row('Date of Birth', data.parents.motherDob);
     row('Place of Birth', [data.parents.motherPobCity, data.parents.motherPobCountry].filter(Boolean).join(', '));
+    row(data.parents.motherDeceased ? 'Last Marital Status' : 'Marital Status', titleCase(data.parents.motherCivilStatus));
     row('Occupation', data.parents.motherOccupation);
     if(parentEmail('mother')) row('Email', parentEmail('mother'));
     row('Address', formatAddress(data.parents.motherAddress));
@@ -1898,6 +1992,7 @@ function renderReview(card){
     row('Full Name', data.parents.fatherName);
     row('Date of Birth', data.parents.fatherDob);
     row('Place of Birth', [data.parents.fatherPobCity, data.parents.fatherPobCountry].filter(Boolean).join(', '));
+    row(data.parents.fatherDeceased ? 'Last Marital Status' : 'Marital Status', titleCase(data.parents.fatherCivilStatus));
     row('Occupation', data.parents.fatherOccupation);
     if(parentEmail('father')) row('Email', parentEmail('father'));
     row('Address', formatAddress(data.parents.fatherAddress));
@@ -1907,7 +2002,7 @@ function renderReview(card){
       row('Siblings', 'None declared');
     } else {
       data.siblings.forEach((s,i)=>{
-        row(`Sibling ${i+1}`, `${s.relationship||'—'} · ${s.name||'—'} · DOB ${s.dob||'—'} · Civil Status: ${s.civilStatus||'—'} · ${s.occupation||'—'} · ${formatAddress(s.address)}${s.deceased? ' · Deceased ('+(s.deceasedDate||'date not provided')+')':''}`);
+        row(`Sibling ${i+1}`, `${s.relationship||'—'} · ${s.name||'—'} · DOB ${s.dob||'—'} · ${s.deceased ? 'Last Marital Status' : 'Marital Status'}: ${titleCase(s.civilStatus)||'—'} · ${s.occupation||'—'} · ${formatAddress(s.address)}${s.deceased? ' · Deceased ('+(s.deceasedDate||'date not provided')+')':''}`);
         if(siblingEmail(s)) row(`Sibling ${i+1} Email`, siblingEmail(s));
       });
     }
@@ -2085,6 +2180,12 @@ function validateStep(key){
         return 'Please add at least one child, or check "I have no children" before continuing.';
       if(!data.childrenNone && data.children.some(r=>!isFilled(r.name) || !isFilled(r.dob)))
         return 'Please fill in each child\'s Full Name and Date of Birth before continuing.';
+      if(!data.childrenNone && !['tourist-visa','work-permit','study-permit'].includes(data.applicationType)){
+        if(data.children.some(r=>!isFilled(r.provId)))
+          return 'Please answer whether each child has a Canadian provincial ID before continuing.';
+        if(data.children.some(r=>r.provId==='no' && (!isFilled(r.eyeColor) || !isFilled(r.heightCm))))
+          return 'Please provide the eye color and height of each child who does not have a Canadian provincial ID before continuing.';
+      }
       return null;
     case 'parents':
       if(!(data.parents.motherDeceased && data.parents.fatherDeceased) && !data.parents.emailMode)
@@ -2101,6 +2202,10 @@ function validateStep(key){
         return 'Your father is marked as deceased. Please provide the date of death and the last city where he lived before continuing.';
       if(!data.siblingsNone && data.siblings.some(r=>r.deceased && (!isFilled(r.deceasedDate) || !isFilled(r.address && r.address.city))))
         return 'A sibling is marked as deceased. Please provide the date of death and the last city where he or she lived before continuing.';
+      if(!isFilled(data.parents.motherCivilStatus) || !isFilled(data.parents.fatherCivilStatus))
+        return 'Please select the marital status of both your mother and father before continuing. If a parent has passed away, select their last marital status.';
+      if(!data.siblingsNone && data.siblings.some(r=>!isFilled(r.civilStatus)))
+        return 'Please select the marital status of each sibling before continuing. If a sibling has passed away, select their last marital status.';
       return null;
     case 'entry':
       if(!data.entry.notYetTravelled && (!isFilled(data.entry.originalDate) || !isFilled(data.entry.originalPort)))
@@ -2202,6 +2307,17 @@ function highlightInvalid(key){
     case 'children':
       if(!data.childrenNone && data.children.length===0) markInvalid(q('#addRow'));
       data.children.forEach((r,i)=>{ rowEmpty(data.children,i,'name'); rowEmpty(data.children,i,'dob'); });
+      if(!['tourist-visa','work-permit','study-permit'].includes(data.applicationType)){
+        const cBlocks = qa('#repWrap .repeat-block');
+        data.children.forEach((r,i)=>{
+          const b = cBlocks[i]; if(!b) return;
+          if(!isFilled(r.provId)) markInvalid(b.querySelector('.provid-choice'));
+          if(r.provId==='no'){
+            if(!isFilled(r.eyeColor)) markInvalid(b.querySelector('.eye-choice'));
+            if(!isFilled(r.heightCm)) markInvalid(rowEl(i,'heightCm'));
+          }
+        });
+      }
       break;
     case 'parents': {
       if(!(data.parents.motherDeceased && data.parents.fatherDeceased) && !data.parents.emailMode) markInvalid(q('#parentEmailPrompt .pill-row'));
@@ -2216,8 +2332,11 @@ function highlightInvalid(key){
         if(!isFilled(data.parents.fatherDeceasedDate)) markInvalid(q('#fatherDeceasedWrap input'));
         if(!isFilled(data.parents.fatherAddress && data.parents.fatherAddress.city)) markInvalid(q('#p_fatherAddress_city'));
       }
+      if(!isFilled(data.parents.motherCivilStatus)) markInvalid(q('#motherCivilChoice'));
+      if(!isFilled(data.parents.fatherCivilStatus)) markInvalid(q('#fatherCivilChoice'));
       const blocks = qa('#sibWrap .repeat-block');
       data.siblings.forEach((r,i)=>{
+        if(!isFilled(r.civilStatus) && blocks[i]) markInvalid(blocks[i].querySelector('.civil-choice'));
         if(r.deceased){
           if(!isFilled(r.deceasedDate)) markInvalid(rowEl(i,'deceasedDate'));
           if(!isFilled(r.address && r.address.city) && blocks[i]) markInvalid(blocks[i].querySelector('[id$="_city"]'));
